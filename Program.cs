@@ -13,7 +13,7 @@ builder.Services.Configure<JsonOptions>(options =>
     options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 });
 
-builder.Services.AddSingleton<IItemRepository, InMemoryItemRepository>();
+builder.Services.AddSingleton<ISneakerRepository, InMemorySneakerRepository>();
 
 var app = builder.Build();
 
@@ -22,35 +22,53 @@ app.UseMiddleware<RequestIdMiddleware>();
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseMiddleware<TimingAndLogMiddleware>();
 
-// Точка доступа для чтения списка
-app.MapGet("/api/items", (IItemRepository repo) =>
+// Точка доступа для чтения списка кроссовок
+app.MapGet("/api/sneakers", (ISneakerRepository repo) =>
 {
     return Results.Ok(repo.GetAll());
 });
 
-// Точка доступа для чтения по идентификатору
-app.MapGet("/api/items/{id:guid}", (Guid id, IItemRepository repo) =>
+// Точка доступа для чтения кроссовки по идентификатору
+app.MapGet("/api/sneakers/{id:guid}", (Guid id, ISneakerRepository repo) =>
 {
-    var item = repo.GetById(id);
-    if (item is null)
-        throw new NotFoundException("Элемент не найден");
+    var sneaker = repo.GetById(id);
+    if (sneaker is null)
+        throw new NotFoundException("Кроссовки не найдены");
 
-    return Results.Ok(item);
+    return Results.Ok(sneaker);
 });
 
-// Точка доступа для создания
-app.MapPost("/api/items", (HttpContext ctx, CreateItemRequest request, IItemRepository repo) =>
+// Точка доступа для создания кроссовки
+app.MapPost("/api/sneakers", (HttpContext ctx, CreateSneakerRequest request, ISneakerRepository repo) =>
 {
-    if (string.IsNullOrWhiteSpace(request.Name))
-        throw new ValidationException("Поле name не должно быть пустым");
+    // Правило 1: название модели не пустое
+    if (string.IsNullOrWhiteSpace(request.Model))
+        throw new ValidationException("Поле model не должно быть пустым");
 
-    if (request.Price < 0)
-        throw new ValidationException("Поле price не может быть отрицательным");
+    // Правило 2: длина названия модели не более 200 символов
+    if (request.Model.Trim().Length > 200)
+        throw new ValidationException("Поле model не должно превышать 200 символов");
 
-    var created = repo.Create(request.Name.Trim(), request.Price);
+    // Правило 3: бренд не пустой
+    if (string.IsNullOrWhiteSpace(request.Brand))
+        throw new ValidationException("Поле brand не должно быть пустым");
+
+    // Правило 4: длина бренда не более 100 символов
+    if (request.Brand.Trim().Length > 100)
+        throw new ValidationException("Поле brand не должно превышать 100 символов");
+
+    // Правило 5: цена положительная
+    if (request.Price <= 0)
+        throw new ValidationException("Поле price должно быть положительным числом");
+
+    // Правило 6: размер в допустимом диапазоне (35–50)
+    if (request.Size < 35 || request.Size > 50)
+        throw new ValidationException("Поле size должно быть в диапазоне от 35 до 50");
+
+    var created = repo.Create(request.Model.Trim(), request.Brand.Trim(), request.Price, request.Size);
 
     // Адрес созданного ресурса без привязки к конкретному хосту
-    var location = $"/api/items/{created.Id}";
+    var location = $"/api/sneakers/{created.Id}";
     ctx.Response.Headers.Location = location;
 
     return Results.Created(location, created);

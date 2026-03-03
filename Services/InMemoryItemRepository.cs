@@ -4,26 +4,26 @@ using Pr1.MinWebService.Domain;
 namespace Pr1.MinWebService.Services;
 
 /// <summary>
-/// Простое хранилище в памяти процесса.
+/// Простое хранилище кроссовок в памяти процесса.
 /// </summary>
-public sealed class InMemoryItemRepository : IItemRepository
+public sealed class InMemorySneakerRepository : ISneakerRepository
 {
-    private readonly ConcurrentDictionary<Guid, Item> _items = new();
+    private readonly ConcurrentDictionary<Guid, Sneaker> _sneakers = new();
 
-    public IReadOnlyCollection<Item> GetAll()
-        => _items.Values
-            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+    public IReadOnlyCollection<Sneaker> GetAll()
+        => _sneakers.Values
+            .OrderBy(x => x.Model, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-    public Item? GetById(Guid id)
-        => _items.TryGetValue(id, out var item) ? item : null;
+    public Sneaker? GetById(Guid id)
+        => _sneakers.TryGetValue(id, out var sneaker) ? sneaker : null;
 
-    public Item Create(string name, decimal price)
+    public Sneaker Create(string model, string brand, decimal price, double size)
     {
         var id = Guid.NewGuid();
-        var item = new Item(id, name, price);
+        var sneaker = new Sneaker(id, model, brand, price, size);
 
-        _items[id] = item;
-        return item;
+        _sneakers[id] = sneaker;
+        return sneaker;
     }
 }

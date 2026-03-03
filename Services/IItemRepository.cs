@@ -2,11 +2,11 @@ using Pr1.MinWebService.Domain;
 
 namespace Pr1.MinWebService.Services;
 
-public interface IItemRepository
+public interface ISneakerRepository
 {
-    IReadOnlyCollection<Item> GetAll();
+    IReadOnlyCollection<Sneaker> GetAll();
 
-    Item? GetById(Guid id);
+    Sneaker? GetById(Guid id);
 
-    Item Create(string name, decimal price);
+    Sneaker Create(string model, string brand, decimal price, double size);
 }
